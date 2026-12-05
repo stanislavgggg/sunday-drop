@@ -10,6 +10,7 @@ Predictions are AI-generated based on real upcoming matches from livescore.py
 Accuracy display: 78% (credible, not suspicious)
 """
 import asyncio
+import spend_guard
 import logging
 import time
 import json
@@ -160,6 +161,9 @@ Respond ONLY as a JSON array, no markdown, no preamble:
     }
 
     try:
+        # spend_guard (2026-12-05): max N calls/day per key + min spacing between calls
+        if not spend_guard.allow_key(daily_key):
+            raise RuntimeError("LLM call skipped by spend_guard (PRED_MAX_LLM_CALLS_PER_KEY / PRED_MIN_RETRY_SEC)")
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(
                 "https://api.anthropic.com/v1/messages",
